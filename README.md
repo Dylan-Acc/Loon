@@ -12,26 +12,13 @@ https://raw.githubusercontent.com/Dylan-Acc/Loon/main/IPFinal.plugin
 
 连接 Loon，在「节点」或「策略」里打开目标节点的菜单（Mac 右键，iOS 长按），选择「IPFinal 节点纯净度」。若选择策略组，各站可能命中组内不同节点。要比较单一出口，建议直接选具体节点。
 
-- **多站交叉验证** 默认开启，同时检测 Google 搜索位置。关闭后只访问 IPFinal。
-- **分享模式** 默认关闭。开启后隐藏节点名、部分 IP 和指向完整 IP 的链接。Google 页脚地名、地区、组织和 ASN 仍然可见。
+- **多站交叉验证** 默认开启，通过六个站点核对出口。关闭后只访问 IPFinal。
+- **分享模式** 默认关闭。开启后隐藏节点名、部分 IP 和指向完整 IP 的链接。地区、组织和 ASN 仍然可见。
 - **本地使用** 可将同目录的 `IPFinal.js` 放入 Loon 本地脚本目录，并使用 `IPFinal.local.plugin`。也可在配置的 `[Script]` 下直接添加以下规则。两种方式任选其一，直接添加规则时使用默认选项。
 
 ```ini
 generic then script("IPFinal.js") with tag="IPFinal 节点纯净度", img_url="checkmark.shield.fill.system", timeout=22, enable=true
 ```
-
-## Google 搜索位置与送中检测
-
-通过目标节点进行一次固定词为 `Google` 的[搜索](https://www.google.com/search?q=Google&hl=zh-CN&pws=0&ie=UTF-8&oe=UTF-8)，不带账号 Cookie，不指定国家。只读取搜索页脚里[明确标注依据 IP 地址推断](https://support.google.com/websearch/answer/179386?hl=zh-Hans)的地区和地名。Google 不回显出口 IP，因此单独展示，不计入六站核对或纯净度评分。
-
-| 标签 | 含义 |
-| --- | --- |
-| 未见送中 | 页脚标注的地区在中国大陆以外。若与出口地区不同，会额外提示。 |
-| 疑似送中 | 出口地区在中国大陆以外，Google 页脚显示中国大陆。 |
-| 大陆出口 | 出口地区和 Google 页脚均为中国大陆。 |
-| 无法判断 | 无法读取带 IP 来源的页脚、出口不一致或缺少可靠的地区信息。 |
-
-Google 有时要求浏览器执行 JavaScript、确认同意或完成验证。此时点报告里的「手动核对」，确认浏览器也走被测节点，再滚动到页底查看地名和位置来源。如果来源是设备定位或历史活动，请勿用于判断。插件不会根据页面语言、跳转域名或其他 Google 服务猜测结果。
 
 ## 评分与网络归属
 

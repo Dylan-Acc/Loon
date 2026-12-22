@@ -5,13 +5,7 @@ import { test } from 'node:test';
 const code=readFileSync(new URL('../IPFinal.js',import.meta.url),'utf8');
 const ip="192.0.2.8";
 const card=(score=96,addr=ip)=>'<svg>'+[addr,'HK','香港 · Hong Kong','<tspan>AS64510</tspan> Example ISP','住宅','原生','纯净度',score].map(x=>'<text>'+x+'</text>').join("")+'</svg>';
-const footer=(country="香港",place="Lion Rock",source="是根据您的 IP 地址推断出来的")=>
- '<div id="sfooter"><div id="fbar"><div class="b0KoTc B4GxFc"><span class="Q8LRLc">'+country+
- '</span><div id="CE62Bb"><a role="button"><div><span class="AhYzQb">'+place+
- '</span></div><div><span>&nbsp;-&nbsp;</span><span class="KwU3F"><span>'+source+
- '</span></span></div></a><button>更新位置信息</button></div></div><div id="fsl">帮助</div></div></div>';
 const fixtures={
-  "www.google.com":footer(),
   "api.ipfinal.com":card(),
   "ping0.cc":ip+'\n中国 香港 香港\nAS64510\nExample Network',
   "ipx.al":{ip,asn:64510,location:{country:"HK",city:"Hong Kong"},health:{score:70,grade:"良好"},native:{regCountry:"HK",useCountry:"HK",verdict:"native"},type:{weak:true},network:{humanPct:71.4,radarDate:"2026-10-30"}},
@@ -36,6 +30,7 @@ async function run(overrides={},args={},params=context,runtime={}) {
   await new Promise(setImmediate);
   assert.equal(responses.length,1);
   assert.doesNotMatch(responses[0].htmlMessage,/生成报告失败|undefined|NaN/);
+  assert.doesNotMatch(responses[0].htmlMessage,/Google|送中|手动核对|邮编|纬度|经度|坐标|12\.3456|98\.7654|98765/);
   for(const call of calls) {
     assert.equal(call.node,params.nodeInfo?.name||params.node||params.policyGroup);
     assert.equal(call.insecure,false);
@@ -45,7 +40,7 @@ async function run(overrides={},args={},params=context,runtime={}) {
 }
 test('six services, raw scores, ASN split and HTML escaping',async()=>{
  const {html,count}=await run();
- assert.equal(count,7);
+ assert.equal(count,6);
  for(const s of ["6/6 站同出口","极度纯净","71.4%","28.6%","0/100","原生 IP","住宅宽带","&lt;test&gt;","AS64510","example.net","Example Broadband Limited","IPFinal 查看完整报告"]) assert.ok(html.includes(s),s);
  if (process.env.PREVIEW) writeFileSync(process.env.PREVIEW,'<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><title>IPFinal · 示例报告</title><body>'+html.replace('<main>','<main><h3>示例报告 · 模拟数据</h3>').replace(/<a href="https:\/\/ipfinal\.com.*?<\/a>/,'').replace('&lt;test&gt;','')+'</body></html>');
 });
@@ -81,63 +76,34 @@ test('missing data never counted as clear',async()=>{
  const r=await run({"ipx.al":{ip},"api.ipquery.io":{ip}});
  assert.match(r.html,/暂无风险标记数据/);
 });
-test('Mac uses inline labels and a rich-text scale',async()=>{
+test('Mac preserves inline fields and score labels',async()=>{
  const {html}=await run({}, {}, context, {$loon:"Mac 0.6.0(1030)"});
- assert.match(html,/━●━/);assert.match(html,/<b>ASN<\/b>　AS64510/);
+ assert.match(html,/〔原生 IP〕/);assert.match(html,/分 · 极度纯净/);assert.match(html,/<b>ASN<\/b>　AS64510/);
  assert.doesNotMatch(html,/class="ticks"|display:flex/);
 });
 test('Ping0 retries transport failures once using matching family, never HTTP 429',async()=>{
  for (const addr of [ip,'2001:db8::1']) {
    const alt=addr===ip?'ipv4':'ipv6';
    const r=await run({'api.ipfinal.com':card(96,addr),'ping0.cc':'timeout',[alt+'.ping0.cc']:addr+'\nBackup OK\nAS64510\nTest'});
-   assert.equal(r.count,8);assert.match(r.html,/Backup OK/);
+   assert.equal(r.count,7);assert.match(r.html,/Backup OK/);
  }
- assert.equal((await run({'ping0.cc':429})).count,7);
+ assert.equal((await run({'ping0.cc':429})).count,6);
 });
-test('Google Search reads only an IP-attributed footer, independently of six exit checks',async()=>{
- const {html,calls}=await run();
- const search=calls.filter(o=>new URL(o.url).hostname==='www.google.com');
- assert.equal(search.length,1);
- const url=new URL(search[0].url);
- assert.equal(url.pathname,'/search');
- assert.equal(url.searchParams.get('q'),'Google');
- assert.equal(url.searchParams.get('pws'),'0');
- assert.equal(url.searchParams.has('gl'),false);
- assert.equal(search[0]['auto-cookie'],false);assert.equal(search[0]['auto-redirect'],false);
- assert.match(html,/香港 · Lion Rock/);assert.match(html,/未见送中/);
- assert.match(html,/手动核对/);assert.match(html,/6\/6 站同出口/);
- assert.doesNotMatch(html,/邮编|纬度|经度|坐标|12\.3456|98\.7654|98765|policies\.google/);
- assert.match(html,/<hr>/);
+
+test('only six exit services are contacted by default',async()=>{
+ const {calls}=await run();
+ assert.deepEqual(calls.map(c=>new URL(c.url).hostname).sort(),Object.keys(fixtures).sort());
 });
-test('CN vs HK, Macau, Taiwan, non-mainland region mismatch and English variants',async()=>{
- for (const [region,city,status] of [['中国','上海','疑似送中'],['中国香港','九龙','未见送中'],['中国澳门','氹仔','未见送中'],['台湾','台北','未见送中'],['日本','Tokyo','未见送中']]) {
-   const {html}=await run({'www.google.com':footer(region,city)});
-   assert.ok(html.includes(status)&&html.includes(city),region);
- }
- const {html}=await run({'www.google.com':footer('China','Beijing','From your internet address')});
- assert.match(html,/疑似送中/);assert.match(html,/中国大陆 · Beijing/);
- const cn=await run({'www.google.com':footer('中国','上海'),'api.ipfinal.com':card().replace('>HK<','>CN<'),'ipx.al':500,'api.ipquery.io':500,'ipwho.is':500});
- assert.match(cn.html,/大陆出口/);assert.doesNotMatch(cn.html,/疑似送中/);
-});
-test('absent, blocked, misleading or device-based results stay undecided',async()=>{
- for (const raw of [302,403,429,'timeout','<title>Google Search</title><script>redirect()</script>',
-    '<html lang="zh-CN">香港 中国 Lion Rock</html>',footer('香港','Lion Rock','根据您的设备位置'),
-    footer('中国','北京','根据过去的活动'),footer('unknown'),footer().replaceAll('id="fbar"','').replaceAll('id="sfooter"',''),
-    '<script>'+footer('中国','北京')+'</script>',footer('香港','&#60;img&#62;'),'<footer>From your IP address</footer>']) {
-   const {html}=await run({'www.google.com':raw});
-   assert.ok(html.includes('无法判断')&&html.includes('手动核对')&&html.includes('极度纯净'));
-   assert.doesNotMatch(html,/未见送中|疑似送中|大陆出口/);
+test('reports use spacing and headings with no underline or decorative separators',async()=>{
+ for (const runtime of [{},{$loon:"Mac 0.6.0(1030)"},{$loon:"iPhone 18.0"}]) {
+   const {html}=await run({}, {}, context, runtime);
+   assert.doesNotMatch(html,/[─━]|<hr\b|<u\b|border-(top|bottom):|text-decoration:\s*underline/);
+   assert.match(html,/text-decoration:none/);
+   for (const name of ["IPFinal 纯净度","风险核对","网络归属","来源核对","住宅宽带"]) assert.ok(html.includes(name));
  }
 });
-test('ambiguous exits show the footer but no verdict, share link contains no IP',async()=>{
- const {html}=await run({'www.google.com':footer('中国','上海'),'ping0.cc':'198.51.100.9\nShanghai\nAS64560\nExample'},{maskIP:true});
- assert.match(html,/中国大陆 · 上海/);assert.match(html,/无法判断/);
- assert.doesNotMatch(html,/疑似送中|198\.51\.100|192\.0\.2/);
- assert.match(html,/href="https:\/\/www.google.com\/search\?q=Google&amp;hl=zh-CN/);
-});
-test('Mac tags and dividers survive rich text layout',async()=>{
- const {html}=await run({}, {}, context, {$loon:"Mac 0.6.0(1030)"});
- assert.match(html,/〔原生 IP〕/);assert.match(html,/〔未见送中〕/);
- assert.ok((html.match(/─────/g)||[]).length>=4);
- assert.doesNotMatch(html,/邮编|纬度|经度|坐标/);
+test('all services offline still produce a report without further lookups',async()=>{
+ const {html,count}=await run(Object.fromEntries(Object.keys(fixtures).map(k=>[k,503])));
+ assert.equal(count,6);
+ assert.match(html,/没有获得出口 IP/);
 });

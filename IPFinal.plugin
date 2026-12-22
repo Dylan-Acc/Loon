@@ -1,9 +1,9 @@
 #!name = IPFinal 节点纯净度
-#!desc = 在节点菜单查看 IPFinal 评分、网络归属和六站出口核对。送中检测只认 Google 搜索页脚的 IP 定位。
+#!desc = 在节点菜单查看 IPFinal 评分、网络归属和六站出口核对。
 #!date = 2026-12-22
 
 [Argument]
-crossCheck = switch,true,type=boolean,tag=多站交叉验证（含 Google 搜索）
+crossCheck = switch,true,type=boolean,tag=多站交叉验证
 maskIP = switch,false,type=boolean,tag=分享模式（隐藏节点名和部分 IP）
 
 [Script]
