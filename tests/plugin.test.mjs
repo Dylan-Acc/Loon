@@ -81,6 +81,7 @@ test('Mac preserves inline fields and score labels',async()=>{
  assert.match(html,/原生 IP · 住宅宽带/);assert.match(html,/分 · 极度纯净/);assert.match(html,/<b class="key">ASN<\/b>：AS64510/);
  assert.match(html,/IPFinal 完整报告 <a [^>]+>↗<\/a>/);
  assert.match(html,/text-align:center/);
+ assert.match(html,/<main><p align="center" class="node">香港 01 &lt;test&gt;<\/p>/);
  assert.doesNotMatch(html,/class="ticks"|display:flex/);
 });
 test('Ping0 retries transport failures once using matching family, never HTTP 429',async()=>{

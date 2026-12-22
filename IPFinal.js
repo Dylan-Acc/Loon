@@ -147,7 +147,7 @@
     h3{font-size:14px;color:#ed6246;margin:12px 0 2px}
     .key,.node{color:#7056d5}.good{color:#108459}.warn{color:#cf6716}.bad{color:#cf3447}
     .muted,small{font-size:12px;color:#767b88}a{color:#3274c8;text-decoration:none}
-    .tail{margin:12px 0 2px}.node{font-size:13px}.score{font-size:18px}`;
+    .tail{margin:12px 0 2px}.node{font-size:12px}.score{font-size:18px}`;
   const mobile = `<meta name="viewport" content="width=device-width,initial-scale=1"><style>
     ${shared}
     :root{color-scheme:light dark}body{margin:0;font-size:15px;line-height:1.55}
@@ -166,7 +166,8 @@
   const row = (label,value,keyClass="",c="") =>
     line(`<b class="${keyClass}">${escape(label)}</b>：${value}`,c);
   const field = (label,value) => row(label,escape(value||"—"),"key");
-  const heading = name => '<h3 align="center">— '+escape(name)+' —</h3>';
+  const heading = name => (compact ? '<p align="center" style="font-size:6px">&#160;</p>' : '')+
+    '<h3 align="center">— '+escape(name)+' —</h3>';
   const tone = (value,color) => `<b class="${color}">${escape(value)}</b>`;
   function meter(score) {
     if (score == null) return note("未获取到 IPFinal 评分","warn");
@@ -216,7 +217,7 @@
     const riskSource = [q.checked && q.checked.length?"IPQuery":"",x.checked && x.checked.length?"ipx.al":""].filter(Boolean).join(" / ");
     const result = [];
     const family=ip.includes(":")?"IPv6":"IPv4";
-    if (!mask) result.push(line("<b>节点</b> → "+escape(clean(node)),"node"));
+    if (!mask) result.push(note(clean(node),"node"));
     result.push(field(family,showIP(ip)),field("类型",tags.filter(Boolean).join(" · ")));
     if (mismatch) result.push(note("检测到 "+groups.size+" 个出口，仅合并与 "+main.name+" 同 IP 的结果。","warn"));
     result.push(heading("IPFinal 纯净度"),note(headline,stable?"good":cross?"warn":"key"),meter(f.score));
@@ -244,7 +245,7 @@
         result.push(line(tone("人类 "+ratio+"%","good")+"　机器 "+machine+"%"));
         if (!compact) result.push(`<div class="ratio"><i style="width:${ratio}%"></i></div>`);
         result.push(note(x.as+" · Radar via ipx.al"+(x.date?" · "+x.date:"")));
-      } else result.push(field("人机比例","暂无匹配的 ASN 数据"));
+      } else result.push(field("人机比例","暂无匹配数据"));
       result.push(heading("来源核对"));
       for (const r of all) {
         if (r.error) {result.push(row(r.name,tone(r.error,"warn")));continue;}
