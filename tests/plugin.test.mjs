@@ -14,10 +14,10 @@ const fixtures={
   "api.ipapi.is":{ip,company:"Example Broadband Limited",asn:"AS64510 Test",city:"Hong Kong"}
 };
 const context = {nodeInfo:{name:'香港 01 <test>'},node:"old"};
-async function run(overrides={},args={},params=context) {
+async function run(overrides={},args={},params=context,runtime={}) {
   const calls=[],responses=[],timers=[];
   const data={...fixtures,...overrides};
-  vm.runInNewContext(code,{$argument:args,$environment:{params},$done:r=>responses.push(r),
+  vm.runInNewContext(code,{...runtime,$argument:args,$environment:{params},$done:r=>responses.push(r),
     setTimeout:f=>timers.push(f),$httpClient:{get(opts,cb){
       calls.push(opts);
       const raw=data[new URL(opts.url).hostname];
@@ -74,4 +74,17 @@ test('conflicting ASN and geography, hit and HTML escaping',async()=>{
 test('missing data never counted as clear',async()=>{
  const r=await run({"ipx.al":{ip},"api.ipquery.io":{ip}});
  assert.match(r.html,/暂无风险标记数据/);
+});
+test('Mac uses inline labels and a rich-text scale',async()=>{
+ const {html}=await run({}, {}, context, {$loon:"Mac 0.6.0(1030)"});
+ assert.match(html,/━●━/);assert.match(html,/<b>ASN<\/b>　AS64510/);
+ assert.doesNotMatch(html,/class="ticks"|display:flex/);
+});
+test('Ping0 retries transport failures once using matching family, never HTTP 429',async()=>{
+ for (const addr of [ip,'2001:db8::1']) {
+   const alt=addr===ip?'ipv4':'ipv6';
+   const r=await run({'api.ipfinal.com':card(96,addr),'ping0.cc':'timeout',[alt+'.ping0.cc']:addr+'\nBackup OK\nAS64510\nTest'});
+   assert.equal(r.count,7);assert.match(r.html,/Backup OK/);
+ }
+ assert.equal((await run({'ping0.cc':429})).count,6);
 });
