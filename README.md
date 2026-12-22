@@ -1,0 +1,42 @@
+# IPFinal 节点纯净度
+
+在 Loon 节点菜单手动运行，一次检查一个出口。支持 IPv4、IPv6、深浅色和分享模式。无需 API 密钥、重写或 MITM。
+
+## 通过 URL 安装
+
+使用支持新版通用脚本和插件参数的 Loon（Build 983 或更新版本）。在「插件」中点「＋」，粘贴下方链接并保存。更新时在插件详情内点「更新插件」。
+
+```text
+https://raw.githubusercontent.com/Dylan-Acc/Loon/main/IPFinal.plugin
+```
+
+连接 Loon，在「节点」或「策略」里打开目标节点的菜单，选择「IPFinal 节点纯净度」。若选择策略组，各站可能命中组内不同节点。要比较单一出口，建议直接选具体节点。
+
+- **多站交叉验证** 默认开启。关闭后只访问 IPFinal。
+- **分享模式** 默认关闭。开启后隐藏节点名、部分 IP 和指向完整 IP 的链接。地区、组织、ASN 和近似坐标仍然可见。
+- **本地使用** 可将同目录的 `IPFinal.js` 放入 Loon 本地脚本目录，并使用 `IPFinal.local.plugin`。也可在配置的 `[Script]` 下直接添加以下规则。两种方式任选其一，直接添加规则时使用默认选项。
+
+```ini
+generic then script("IPFinal.js") with tag="IPFinal 节点纯净度", img_url="checkmark.shield.fill.system", timeout=22, enable=true
+```
+
+## 如何看报告
+
+| 来源 | 用途 |
+| --- | --- |
+| [IPFinal 信息卡](https://ipfinal.com/card/) | 原始纯净度、原生或广播标签、网络类型、位置与 ASN。90 分起显示「极度纯净」。 |
+| [Ping0 免费接口](https://ping0.cc/ip/api) | 复核出口、中文位置和 ASN。未使用付费风控查询。 |
+| [ipx.al](https://ipx.al/api) | 注册地、使用地、网络判定、风险标记、健康分和整个 ASN 的人机流量比例。日期来自 Radar 数据。 |
+| [IPQuery](https://ipquery.io/developers/api) | 风险分越低越好，另列 VPN、代理、Tor、机房等标记。 |
+| [ipwho.is](https://ipwhois.io/documentation) | 运营商、域名、邮编和近似坐标。 |
+| [ipapi.is](https://ipapi.is/free-tier.html) | 企业归属及 ASN 复核。 |
+
+优先展示 IPFinal 所见的出口。其他 IP 单列，不参与该出口的评分和资料汇总。IPFinal 不可用时，展示响应站点最多的出口，纯净度留空。网站可能共享数据源，站点数量只表示多少个响应看到了同一 IP。注册地、使用地、网络类型或 ASN 可能因数据库更新周期不同而出现差异。
+
+IPFinal 公开卡片未提供评分置信度和精确用途。用途按网络类型标注，仅供参考。需要查看完整字段时，可在未开启分享模式的报告底部打开 [IPFinal](https://ipfinal.com/)。人机比例反映 ASN 的整体流量。不同机构的分数分别展示，不做平均。评分不能保证特定服务可用。
+
+## 数据与维护
+
+每次运行通过指定节点向所选站点各发送一次 HTTPS 自查请求。站点会看到相应的出口 IP。脚本不会主动上传节点名、订阅链接或配置，不保存历史记录，也不会自动切换策略。单站超时、限流、卡片改版或缺失字段都会影响可见内容。请遵守 [IPFinal 服务条款](https://ipfinal.com/terms/)，避免批量或频繁查询。
+
+离线自测使用 Node.js 20 或更高版本，在仓库根目录执行 `node --test tests/plugin.test.mjs`。测试使用文档示例地址。可运行 `PREVIEW=preview.html node --test tests/plugin.test.mjs` 生成静态示例。
