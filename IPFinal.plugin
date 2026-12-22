@@ -1,5 +1,5 @@
 #!name = IPFinal 节点纯净度
-#!desc = 在节点菜单查看 IPFinal 评分、网络归属和六站出口核对。
+#!desc = 居中分组显示 IPFinal 评分、网络归属和六站出口核对。
 #!date = 2026-12-22
 
 [Argument]
@@ -7,4 +7,4 @@ crossCheck = switch,true,type=boolean,tag=多站交叉验证
 maskIP = switch,false,type=boolean,tag=分享模式（隐藏节点名和部分 IP）
 
 [Script]
-generic then script("https://raw.githubusercontent.com/Dylan-Acc/Loon/main/IPFinal.js", {${crossCheck}, ${maskIP}}) with tag="IPFinal 节点纯净度", img_url="checkmark.shield.fill.system", timeout=22, enable=true
+generic then script("https://raw.githubusercontent.com/Dylan-Acc/Loon/main/IPFinal.js?v=1.3", {${crossCheck}, ${maskIP}}) with tag="IPFinal 节点纯净度", img_url="checkmark.shield.fill.system", timeout=22, enable=true

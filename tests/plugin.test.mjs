@@ -78,7 +78,9 @@ test('missing data never counted as clear',async()=>{
 });
 test('Mac preserves inline fields and score labels',async()=>{
  const {html}=await run({}, {}, context, {$loon:"Mac 0.6.0(1030)"});
- assert.match(html,/〔原生 IP〕/);assert.match(html,/分 · 极度纯净/);assert.match(html,/<b>ASN<\/b>　AS64510/);
+ assert.match(html,/原生 IP · 住宅宽带/);assert.match(html,/分 · 极度纯净/);assert.match(html,/<b class="key">ASN<\/b>：AS64510/);
+ assert.match(html,/IPFinal 完整报告 <a [^>]+>↗<\/a>/);
+ assert.match(html,/text-align:center/);
  assert.doesNotMatch(html,/class="ticks"|display:flex/);
 });
 test('Ping0 retries transport failures once using matching family, never HTTP 429',async()=>{
@@ -94,16 +96,36 @@ test('only six exit services are contacted by default',async()=>{
  const {calls}=await run();
  assert.deepEqual(calls.map(c=>new URL(c.url).hostname).sort(),Object.keys(fixtures).sort());
 });
-test('reports use spacing and headings with no underline or decorative separators',async()=>{
+test('centered headings preserve the original field order on Mac and iOS',async()=>{
  for (const runtime of [{},{$loon:"Mac 0.6.0(1030)"},{$loon:"iPhone 18.0"}]) {
    const {html}=await run({}, {}, context, runtime);
    assert.doesNotMatch(html,/[─━]|<hr\b|<u\b|border-(top|bottom):|text-decoration:\s*underline/);
    assert.match(html,/text-decoration:none/);
-   for (const name of ["IPFinal 纯净度","风险核对","网络归属","来源核对","住宅宽带"]) assert.ok(html.includes(name));
+   const body=html.split("<main>")[1];
+   let last=-1;
+   for (const name of ["香港 01","IPv4","住宅宽带","— IPFinal 纯净度 —","6/6 站同出口","极度纯净","— 风险核对 —","健康","风险 0/100","— 网络归属 —","位置","AS64510","Example ISP","注册 / 使用","企业归属","人类 71.4%","— 来源核对 —","Ping0","完整报告"]) {
+     const at=body.indexOf(name);
+     assert.ok(at>last,name);
+     last=at;
+   }
+   assert.match(body,/<h3 align="center">— IPFinal 纯净度 —<\/h3><p [^>]*>6\/6 站同出口<\/p>/);
+   assert.doesNotMatch(body,/IPPure|IP2Location|Scamalytics|DB-IP|ipregistry/);
  }
 });
 test('all services offline still produce a report without further lookups',async()=>{
  const {html,count}=await run(Object.fromEntries(Object.keys(fixtures).map(k=>[k,503])));
  assert.equal(count,6);
  assert.match(html,/没有获得出口 IP/);
+});
+
+test('Mac single-source mode and masked report preserve layout and privacy',async()=>{
+ const mac={$loon:"Mac 0.6.0(1030)"};
+ const {html,count}=await run({}, {crossCheck:false,maskIP:true}, context,mac);
+ assert.equal(count,1);
+ assert.match(html,/单站检测/);
+ assert.doesNotMatch(html,/香港 01|<a |192\.0\.2\.8|来源核对|风险核对/);
+ const masked=await run({"ipwho.is":503,"ipx.al":{...fixtures["ipx.al"],ip:"198.51.100.11"}},{maskIP:true},context,mac);
+ assert.match(masked.html,/独立出口 198.51.\*\.\*/);
+ assert.match(masked.html,/HTTP 503/);
+ assert.doesNotMatch(masked.html,/198\.51\.100|香港 01|<a |71\.4%/);
 });

@@ -140,62 +140,47 @@
     });
   }
 
-  const css = `<meta name="viewport" content="width=device-width,initial-scale=1"><style>
-  :root{color-scheme:light dark;--bg:#f2f5f9;--panel:white;--fg:#142031;--dim:#58667a;--line:#dfe6ed;--good:#007950;--warn:#ad490b;--link:#205bc3}
-  @media(prefers-color-scheme:dark){:root{--bg:#101316;--panel:#191e23;--fg:#f4f6f9;--dim:#acb6c4;--line:#323a42;--good:#4ada9b;--warn:#ffb664;--link:#8ebaff}}
-  body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
-  main{max-width:840px;margin:auto;padding:12px;overflow-wrap:anywhere}
-  header,.score,.between,.row{display:flex;align-items:center;gap:8px}
-  header{flex-wrap:wrap}header{margin:4px 0 12px}header strong{font:700 20px ui-monospace,monospace;min-width:0}
-  section{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;min-width:0}
-  .grid{display:grid;gap:10px;margin:10px 0}@media(min-width:680px){.grid{grid-template-columns:1fr 1.15fr}}
-  .between{justify-content:space-between}h3{font-size:15px;margin:0 0 8px}
-  .chip{display:inline-block;border-radius:6px;background:#7b8da21a;color:var(--fg);padding:3px 8px;font-size:12px;font-weight:650}
-  .blue{color:var(--link);background:#4380ff1c}.good{color:var(--good)}.warn{color:var(--warn)}
-  .chip.good{background:#15b97b1c}.chip.warn{background:#e78b221c}
-  .bad{color:#e44c50}.chip{white-space:nowrap}
-  h3{display:flex;gap:8px;align-items:center}h3:before{content:"";height:14px;width:3px;background:var(--link);border-radius:2px}
-  section>h3:not(:first-child){margin-top:18px}.sources{margin-top:10px}.sources .chip{margin-right:6px}
-  .score{gap:14px;margin:4px 0 12px}.score b{font-size:54px;letter-spacing:-2px;line-height:1.1}
-  .score strong{font-size:18px}.bar,.ratio{height:9px;border-radius:6px;margin:12px 0 5px}
-  .bar{position:relative;background:linear-gradient(to right,#e34545 16.66%,#f57927 16.66% 33.33%,#ebbc21 33.33% 50%,#8cbe2e 50% 66.67%,#24bf6c 66.67% 83.33%,#00845a 83.33%)}
-  .bar i{position:absolute;top:50%;transform:translate(-50%,-50%);height:12px;width:12px;border-radius:50%;border:2px solid white;box-shadow:0 0 0 2px #182c4155}
-  .ratio{margin:6px 0 0;background:#ed5252;overflow:hidden}.ratio i{display:block;height:100%;background:#21b870}
-  small,.muted,footer{color:var(--dim);font-size:12px}.ticks{display:flex;justify-content:space-between;color:var(--dim);font:11px ui-monospace,monospace;margin-bottom:14px}
-  .row{align-items:baseline;padding:6px 0}.row:last-child{padding-bottom:0}
-  .row>span:first-child{flex:0 0 72px;color:var(--dim);font-size:13px}.row>div{flex:1;min-width:0}
-  .sources .row>span:first-child{flex-basis:66px}.sources .row{font-size:13px}
-  p{margin:8px 0 0}footer{padding:10px 3px}a{color:var(--link);text-decoration:none;font-weight:600}
-  </style>`;
-  // Loon for Mac imports rich text. Its dialog doesn't lay out CSS grids or flex boxes.
+  // Loon for Mac imports HTML as attributed text. Keep the layout paragraph-based.
   const compact = typeof $loon !== "undefined" && !/iPhone|iPad|iPod/i.test(String($loon));
-  const richText = `<style>body{font:14px -apple-system,sans-serif}
-    p{margin:4px 0}h3{font-size:15px;margin:14px 0 5px}
-    .bad{color:#d43f45}a{text-decoration:none;color:#4182e0}
-    .good{color:#109568}.warn{color:#d2691e}.blue{color:#4182e0}
-    .muted,small{color:#808893;font-size:12px}</style>`;
-  const page = html => ({title,htmlMessage:(compact?richText:css)+"<main>"+html+"</main>"});
-  const row = (k,v) => compact ? `<p><b>${escape(k)}</b>　${v}</p>` :
-    `<div class="row"><span>${escape(k)}</span><div>${v}</div></div>`;
-  const field = (k,v) => row(k,escape(v||"—"));
-  const chip = (s,c="") => s ? (compact ? '<b class="'+c+'">〔'+escape(s)+'〕</b>' :
-    '<span class="chip '+c+'">'+escape(s)+'</span>') : "";
-  const heading = name => "<h3>"+escape(name)+"</h3>";
-  const note = (s,c="muted") => `<p class="${c}">${escape(s)}</p>`;
+  const shared = `body{font:14px -apple-system,"PingFang SC",sans-serif;text-align:center}
+    p,h3{margin:0;text-align:center}
+    h3{font-size:14px;color:#ed6246;margin:12px 0 2px}
+    .key,.node{color:#7056d5}.good{color:#108459}.warn{color:#cf6716}.bad{color:#cf3447}
+    .muted,small{font-size:12px;color:#767b88}a{color:#3274c8;text-decoration:none}
+    .tail{margin:12px 0 2px}.node{font-size:13px}.score{font-size:18px}`;
+  const mobile = `<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+    ${shared}
+    :root{color-scheme:light dark}body{margin:0;font-size:15px;line-height:1.55}
+    main{max-width:460px;margin:auto;padding:12px;overflow-wrap:anywhere}
+    h3{font-size:16px;margin:18px 0 5px}.score{font-size:17px}
+    .meter,.ratio{max-width:275px;margin:5px auto 8px;border-radius:6px;height:6px}
+    .meter{position:relative;background:linear-gradient(to right,#de4747 30%,#ec7726 30% 50%,#eab82c 50% 70%,#92bd3a 70% 80%,#28bb6a 80% 90%,#108459 90%)}
+    .meter i{position:absolute;top:50%;transform:translate(-50%,-50%);width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 0 2px white}
+    .ratio{background:#e85656;overflow:hidden}.ratio i{display:block;height:100%;background:#24b96a}
+    @media(prefers-color-scheme:dark){.key,.node{color:#b7aaff}h3{color:#ff967f}
+      .muted,small{color:#afb5c3}.good{color:#4ada9b}.bad{color:#ff7878}.warn{color:#ffb664}a{color:#8ebaff}}
+    </style>`;
+  const page = html => ({title,htmlMessage:(compact?"<style>"+shared+"</style>":mobile)+"<main>"+html+"</main>"});
+  const line = (html,c="") => `<p align="center" class="${c}">${html}</p>`;
+  const note = (text,c="muted") => line(escape(text),c);
+  const row = (label,value,keyClass="",c="") =>
+    line(`<b class="${keyClass}">${escape(label)}</b>：${value}`,c);
+  const field = (label,value) => row(label,escape(value||"—"),"key");
+  const heading = name => '<h3 align="center">— '+escape(name)+' —</h3>';
+  const tone = (value,color) => `<b class="${color}">${escape(value)}</b>`;
   function meter(score) {
-    if (score == null) return '<p class="warn">未获取到 IPFinal 评分</p>';
-    const starts = [0,30,50,70,80,90,100], labels = ["高风险","中风险","低风险","正常","纯净","极度纯净"];
-    const idx = starts.slice(1,-1).filter(n=>score>=n).length;
-    if (compact) {
-      const colors = ["#dd4444","#ea7526","#c58912","#7ca32d","#12ad68","#109568"];
-      return `<p style="color:${colors[idx]};font-size:20px"><b>${score}</b> 分 · ${labels[idx]}</p>`;
-    }
-    const pos = (idx+(score-starts[idx])/(starts[idx+1]-starts[idx]))*100/6;
-    const color = ["#dd4444","#ea7526","var(--warn)","var(--good)","var(--good)","var(--good)"][idx];
-    return `<div class="score" style="color:${color}"><b>${score}</b><div><strong>${labels[idx]}</strong>
-      <br><small>IPFinal · 满分 100</small></div></div>
-      <div class="bar"><i style="left:${pos}%;background:${color}"></i></div>
-      <div class="ticks">${starts.map(n=>"<span>"+n+"</span>").join("")}</div>`;
+    if (score == null) return note("未获取到 IPFinal 评分","warn");
+    const starts=[30,50,70,80,90], labels=["高风险","中风险","低风险","正常","纯净","极度纯净"];
+    const idx=starts.filter(n=>score>=n).length;
+    const color=idx===0?"bad":idx<3?"warn":"good";
+    const text=`<span class="${color}"><b>${score}</b> 分 · ${labels[idx]}</span>`;
+    return line(text,"score")+(compact ? "" :
+      `<div class="meter ${color}"><i style="left:${score}%"></i></div>`);
+  }
+  // Compact repeated translations in narrow native dialogs.
+  function shortPlace(place) {
+    return unique(clean(place).replace(/中国香港特别行政区/g,"香港").replace(/^中国 香港 香港$/,"中国香港").split(/\s*·\s*/))
+      .filter((s,i,a)=>!(s==="Hong Kong" && a.includes("香港"))).join(" · ");
   }
   function render(all) {
     const ok = all.filter(r=>r.id);
@@ -230,26 +215,23 @@
     const riskText = risk.length ? "检测到 "+risk.join("、") : checked.length ? checked.length+" 项已查标记均未命中" : "暂无风险标记数据";
     const riskSource = [q.checked && q.checked.length?"IPQuery":"",x.checked && x.checked.length?"ipx.al":""].filter(Boolean).join(" / ");
     const result = [];
-    if (!mask) result.push('<small>'+escape(clean(node))+'</small>');
     const family=ip.includes(":")?"IPv6":"IPv4";
-    const labels=tags.map(t=>chip(t,/原生|住宅|移动/.test(t)?"good":/广播|伪/.test(t)?"warn":"")).join(" ");
-    const address=chip(family,"blue")+" <strong>"+escape(showIP(ip))+"</strong>";
-    result.push(compact ? "<p>"+address+"</p><p>"+labels+"</p>" : "<header>"+address+" "+labels+"</header>");
-    if (mismatch) result.push(note("检测到 "+groups.size+" 个出口。仅合并与 "+main.name+" 同 IP 的结果，其余已单列。","warn"));
-    result.push(compact ? "<div><section>" : '<div class="grid"><section>');
-    const summary=chip(headline,stable?"good":cross?"warn":"blue");
-    result.push(compact ? "<h3>IPFinal 纯净度　"+summary+"</h3>" :
-      '<div class="between">'+heading("IPFinal 纯净度")+summary+"</div>",meter(f.score));
-    if (issues.length) result.push(note(issues.join(" · ")+"，见下方来源。","warn"));
+    if (!mask) result.push(line("<b>节点</b> → "+escape(clean(node)),"node"));
+    result.push(field(family,showIP(ip)),field("类型",tags.filter(Boolean).join(" · ")));
+    if (mismatch) result.push(note("检测到 "+groups.size+" 个出口，仅合并与 "+main.name+" 同 IP 的结果。","warn"));
+    result.push(heading("IPFinal 纯净度"),note(headline,stable?"good":cross?"warn":"key"),meter(f.score));
+    if (issues.length) result.push(note(issues.join(" · ")+"，见来源核对。","warn"));
     if (cross) {
-      result.push(heading("风险核对"));
-      result.push(note(riskText,risk.length?"bad":checked.length?"good":"muted"));
-      if (riskSource && !compact) result.push("<small>"+escape(riskSource)+"</small>");
-      if (x.score!=null) result.push(field("健康分",x.score+"/100 · ipx.al "+x.grade+(x.low?"（数据不足）":x.weak?"（类型证据不足）":"")));
-      if (q.score!=null) result.push(field("风险分",q.score+"/100 · IPQuery，越低越好"));
+      result.push(heading("风险核对"),note(riskText,risk.length?"bad":checked.length?"good":"muted"));
+      if (riskSource && !compact) result.push(note(riskSource));
+      if (x.score!=null) {
+        result.push(row("ipx.al","健康 "+x.score+"/100"+(x.grade?" · "+escape(x.grade):"")));
+        if (x.low || x.weak) result.push(note(x.low?"健康分数据不足":"网络类型证据不足"));
+      }
+      if (q.score!=null) result.push(row("IPQuery","风险 "+q.score+"/100"),note("风险分越低越好"));
     }
-    result.push("</section>","<section>",heading("网络归属"),
-      field("位置",[flag(cc),place||cc].filter(Boolean).join(" ")),
+    result.push(heading("网络归属"),
+      field("位置",[flag(cc),shortPlace(place)||cc].filter(Boolean).join(" ")),
       field("ASN",[no,one("domain")].filter(Boolean).join(" · ")),
       field("ASN 归属",one("org")));
     if (cross) {
@@ -259,30 +241,35 @@
       if (isp && isp!==company && isp!==one("org")) result.push(field("运营商",isp));
       if (ratio!=null && compatible(x) && x.as) {
         const machine=+(100-ratio).toFixed(1);
-        const caption=`<small>${escape(x.as)} · Radar via ipx.al ${escape(x.date)}</small>`;
-        result.push(row("人机比例",compact ?
-          `<b class="good">人类 ${ratio}%</b>　机器 ${machine}%<br>${caption}` :
-          `<div class="between"><strong>人类 ${ratio}%</strong><span>机器 ${machine}%</span></div>
-          <div class="ratio"><i style="width:${ratio}%"></i></div>${caption}`));
+        result.push(line(tone("人类 "+ratio+"%","good")+"　机器 "+machine+"%"));
+        if (!compact) result.push(`<div class="ratio"><i style="width:${ratio}%"></i></div>`);
+        result.push(note(x.as+" · Radar via ipx.al"+(x.date?" · "+x.date:"")));
       } else result.push(field("人机比例","暂无匹配的 ASN 数据"));
-    }
-    result.push("</section></div>");
-    if (cross || !all[0].id) {
-      result.push('<section class="sources">',heading("来源核对"));
+      result.push(heading("来源核对"));
       for (const r of all) {
-        if (r.error) {result.push(row(r.name,chip(r.error,"warn")));continue;}
-        const other = r.id!==main.id;
-        const details = [other ? "独立出口 "+showIP(r.ip) : "",r.cc,r.place,r.as,r.native,r.kind];
-        if (r.name==="ipx.al" && r.weak && !r.kind) details.push("类型证据不足");
+        if (r.error) {result.push(row(r.name,tone(r.error,"warn")));continue;}
+        const other=r.id!==main.id;
+        const details=[];
+        if (other) details.push("独立出口 "+showIP(r.ip));
+        if (other || (r.cc && r.cc!==cc)) details.push(r.cc);
+        if (other || (r.place && shortPlace(r.place)!==shortPlace(place))) details.push(shortPlace(r.place));
+        if (other || (r.as && r.as!==no)) details.push(r.as);
+        if (other || (r.native && r.native!==tags[0])) details.push(r.native);
+        if (other || (r.kind && r.kind!==tags[1])) details.push(r.kind);
+        if (r.name==="ipx.al" && r.weak && !r.kind && (other || x.score==null)) details.push("类型证据不足");
         if (r.hits && r.hits.length) details.push(r.hits.join("、"));
-        result.push(row(r.name,chip(other?"异址":"同址",other?"warn":"good")+" "+escape(details.filter(Boolean).join(" · "))));
+        const extra=details.filter(Boolean).join(" · ");
+        result.push(row(r.name,tone(other?"异址":"同址",other?"warn":"good")+
+          (extra?' <small>'+escape(extra)+'</small>':"")));
       }
-      result.push("</section>");
     }
-    result.push("<footer>");
-    if (!mask) result.push('<a href="https://ipfinal.com/ip?q='+encodeURIComponent(ip)+'" style="text-decoration:none">在 IPFinal 查看完整报告 ↗</a>');
-    if (cross) result.push(note("各站单独评分，人机比例按 ASN 统计。"));
-    result.push("</footer>");
+    if (!mask) {
+      const link="https://ipfinal.com/ip?q="+encodeURIComponent(ip);
+      // macOS forces an underline on link text. Keep the label plain and link only the arrow.
+      result.push(line(compact ? 'IPFinal 完整报告 <a href="'+link+'">↗</a>' :
+        '<a href="'+link+'">在 IPFinal 查看完整报告 ↗</a>',"muted tail"));
+    }
+    if (cross) result.push(line("各站独立评分<br>人机比例按 ASN 统计","muted"));
     return page(result.join(""));
   }
   if (typeof node !== "string" || !node.trim()) {
