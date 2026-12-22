@@ -1,0 +1,10 @@
+#!name = IPFinal 节点纯净度
+#!desc = 在节点菜单手动检测出口。显示 IPFinal 评分，可用 Ping0、ipx.al、IPQuery、ipwho.is 和 ipapi.is 交叉核对。
+#!date = 2026-12-22
+
+[Argument]
+crossCheck = switch,true,type=boolean,tag=多站交叉验证
+maskIP = switch,false,type=boolean,tag=分享模式（隐藏节点名和部分 IP）
+
+[Script]
+generic then script("https://raw.githubusercontent.com/Dylan-Acc/Loon/main/IPFinal.js", {${crossCheck}, ${maskIP}}) with tag="IPFinal 节点纯净度", img_url="checkmark.shield.fill.system", timeout=22, enable=true
