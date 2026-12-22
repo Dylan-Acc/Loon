@@ -163,8 +163,15 @@
   .sources .row>span:first-child{flex-basis:66px}.sources .row{font-size:13px}
   p{margin:8px 0 0}footer{padding:10px 3px}a{color:var(--link);text-decoration:none;font-weight:600}
   </style>`;
-  const page = html => ({title,htmlMessage:css+"<main>"+html+"</main>"});
-  const row = (k,v) => `<div class="row"><span>${escape(k)}</span><div>${v}</div></div>`;
+  // Loon for Mac imports rich text. Its dialog doesn't lay out CSS grids or flex boxes.
+  const compact = typeof $loon !== "undefined" && !/iPhone|iPad|iPod/i.test(String($loon));
+  const richText = `<style>body{font:14px -apple-system,sans-serif}
+    p{margin:3px 0}h3{font-size:15px;margin:10px 0 4px}
+    .good{color:#109568}.warn{color:#d2691e}.blue{color:#4182e0}
+    .muted,small{color:#808893;font-size:12px}</style>`;
+  const page = html => ({title,htmlMessage:(compact?richText:css)+"<main>"+html+"</main>"});
+  const row = (k,v) => compact ? `<p><b>${escape(k)}</b>　${v}</p>` :
+    `<div class="row"><span>${escape(k)}</span><div>${v}</div></div>`;
   const field = (k,v) => row(k,escape(v||"—"));
   const chip = (s,c="") => s ? `<span class="chip ${c}">${escape(s)}</span>` : "";
   const note = (s,c="muted") => `<p class="${c}">${escape(s)}</p>`;
@@ -172,6 +179,11 @@
     if (score == null) return '<p class="warn">未获取到 IPFinal 评分</p>';
     const starts = [0,30,50,70,80,90,100], labels = ["高风险","中风险","低风险","正常","纯净","极度纯净"];
     const idx = starts.slice(1,-1).filter(n=>score>=n).length;
+    if (compact) {
+      const colors = ["#dd4444","#ea7526","#c58912","#7ca32d","#12ad68","#109568"];
+      return `<p style="color:${colors[idx]};font-size:20px"><b>${score}</b> 分 · ${labels[idx]}</p>`+
+        colors.map((c,i)=>`<span style="color:${c}">${i===idx?"━●━":"━━━"}</span>`).join("");
+    }
     const pos = (idx+(score-starts[idx])/(starts[idx+1]-starts[idx]))*100/6;
     const color = ["#dd4444","#ea7526","var(--warn)","var(--good)","var(--good)","var(--good)"][idx];
     return `<div class="score" style="color:${color}"><b>${score}</b><div><strong>${labels[idx]}</strong>
@@ -215,10 +227,14 @@
     const riskSource = [q.checked && q.checked.length?"IPQuery":"",x.checked && x.checked.length?"ipx.al":""].filter(Boolean).join(" / ");
     const result = [];
     if (!mask) result.push('<small>'+escape(clean(node))+'</small>');
-    result.push(`<header>${chip(ip.includes(":")?"IPv6":"IPv4","blue")}<strong>${escape(showIP(ip))}</strong>
+    const family=ip.includes(":")?"IPv6":"IPv4";
+    if (compact) result.push(`<p><b>${family}　${escape(showIP(ip))}</b><br>${escape(tags.filter(Boolean).join(" · "))}</p>`);
+    else result.push(`<header>${chip(family,"blue")}<strong>${escape(showIP(ip))}</strong>
         ${tags.map(t=>chip(t)).join("")}</header>`);
     if (mismatch) result.push(note("检测到 "+groups.size+" 个出口。仅合并与 "+main.name+" 同 IP 的结果，其余已单列。","warn"));
-    result.push('<div class="grid"><section><div class="between"><h3>纯净度评分</h3>'+chip(headline,stable?"good":cross?"warn":"")+"</div>",meter(f.score));
+    if (compact) result.push('<div><section><h3>IPFinal 纯净度　'+chip(headline,stable?"good":cross?"warn":"")+"</h3>");
+    else result.push('<div class="grid"><section><div class="between"><h3>纯净度评分</h3>'+chip(headline,stable?"good":cross?"warn":"")+"</div>");
+    result.push(meter(f.score));
     if (issues.length) result.push(note(issues.join(" · ")+"，见下方来源。","warn"));
     if (x.reg && x.use) result.push(note("注册地 "+x.reg+" · 使用地 "+x.use+"（ipx.al）",x.reg===x.use?"good":"warn"));
     if (cross) {
@@ -237,8 +253,12 @@
       const usage = f.kind || one("kind");
       result.push(field("用途参考",usage ? usage+"（按网络类型）" : ""));
       if (ratio!=null && compatible(x) && x.as) {
-        result.push(row("人机比例",`<div class="between"><strong>人类 ${ratio}%</strong><span>机器 ${+(100-ratio).toFixed(1)}%</span></div>
-        <div class="ratio"><i style="width:${ratio}%"></i></div><small>${escape(x.as)} · Radar via ipx.al ${escape(x.date)}</small>`));
+        const machine=+(100-ratio).toFixed(1);
+        const caption=`<small>${escape(x.as)} · Radar via ipx.al ${escape(x.date)}</small>`;
+        result.push(row("人机比例",compact ?
+          `<b class="good">人类 ${ratio}%</b>　机器 ${machine}%<br>${caption}` :
+          `<div class="between"><strong>人类 ${ratio}%</strong><span>机器 ${machine}%</span></div>
+          <div class="ratio"><i style="width:${ratio}%"></i></div>${caption}`));
       } else result.push(field("人机比例","暂无匹配的 ASN 数据"));
       result.push(field("邮编",w.zip || q.zip),field("纬度/经度",loc));
     }
@@ -265,7 +285,17 @@
     $done(page("<section>请从 Loon 的节点或策略菜单运行本脚本。</section>"));
     return;
   }
-  Promise.all((cross ? services : services.slice(0,1)).map(request))
+  const pending = (cross ? services : services.slice(0,1)).map(request);
+  // Only retry transport failures. Never retry rate limits or HTTP errors.
+  if (cross) {
+    const started = Date.now();
+    pending[1] = Promise.all([pending[0],pending[1]]).then(([primary,first])=>{
+      if (!primary.id || !["连接失败","超时"].includes(first.error) || Date.now()-started>10000) return first;
+      const family = ipv4(primary.ip) ? "ipv4" : "ipv6";
+      return request(["Ping0","https://"+family+".ping0.cc/geo",ping]);
+    });
+  }
+  Promise.all(pending)
     .then(render).catch(()=>page("<section>生成报告失败，请检查插件版本。</section>"))
     .then(report=>$done(report));
 })();
