@@ -1,4 +1,4 @@
-"""Build the public Loon IP subscription from Sukka's IPv4 and IPv6 lists."""
+"""Build both public Loon IP subscriptions from the same validated networks."""
 from argparse import ArgumentParser
 from ipaddress import ip_network
 from pathlib import Path
@@ -6,6 +6,7 @@ from subprocess import check_output
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "rules" / "ChinaIP.list"
+RESOLVE_OUTPUT = OUTPUT.with_name("ChinaIP_Resolve.list")
 BASE = "https://ruleset.skk.moe/List/ip/"
 SOURCES = {4: "china_ip.conf", 6: "china_ip_ipv6.conf"}
 HEADER = """# China IP ranges for Loon | policy: DIRECT
@@ -13,8 +14,9 @@ HEADER = """# China IP ranges for Loon | policy: DIRECT
 # https://creativecommons.org/licenses/by-sa/2.0/
 # https://ruleset.skk.moe/List/ip/china_ip.conf
 # https://ruleset.skk.moe/List/ip/china_ip_ipv6.conf
-# Added no-resolve and a final GEOIP fallback. No policy is embedded.
 """
+IP_ONLY = "# Added no-resolve and a final GEOIP fallback. No policy is embedded.\n"
+RESOLVE = "# IP ranges use no-resolve. The final GEOIP rule may resolve unmatched hostnames.\n"
 
 
 def fetch(name, folder):
@@ -57,7 +59,11 @@ def build(folder, previous):
             raise ValueError(f"Large IPv{version} change. Review before publishing.")
         print(f"IPv{version} networks: {len(new)}")
         rows.extend(new)
-    return HEADER + "\n".join(rows) + "\nGEOIP,CN,no-resolve\n"
+    networks = "\n".join(rows) + "\n"
+    return {
+        OUTPUT: HEADER + IP_ONLY + networks + "GEOIP,CN,no-resolve\n",
+        RESOLVE_OUTPUT: HEADER + RESOLVE + networks + "GEOIP,CN\n",
+    }
 
 
 def main():
@@ -65,12 +71,14 @@ def main():
     parser.add_argument("--source-dir", type=Path, help="Use local upstream files for testing")
     args = parser.parse_args()
     previous = OUTPUT.read_text(encoding="utf-8") if OUTPUT.exists() else ""
-    result = build(args.source_dir, previous)
-    if result != previous:
-        OUTPUT.parent.mkdir(exist_ok=True)
-        tmp = OUTPUT.with_suffix(".tmp")
+    outputs = build(args.source_dir, previous)
+    OUTPUT.parent.mkdir(exist_ok=True)
+    for path, result in outputs.items():
+        if path.exists() and path.read_text(encoding="utf-8") == result:
+            continue
+        tmp = path.with_suffix(".tmp")
         tmp.write_text(result, encoding="utf-8")
-        tmp.replace(OUTPUT)
+        tmp.replace(path)
 
 
 if __name__ == "__main__":

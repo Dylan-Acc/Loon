@@ -30,12 +30,12 @@ jobs:
         run: python3 scripts/refresh_loon_ip.py
       - name: Commit changed ranges only
         run: |
-          git add -- rules/ChinaIP.list
-          if git diff --cached --quiet -- rules/ChinaIP.list; then
+          git add -- rules/ChinaIP.list rules/ChinaIP_Resolve.list
+          if git diff --cached --quiet -- rules/ChinaIP.list rules/ChinaIP_Resolve.list; then
             echo "Ranges unchanged"
             exit 0
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Refresh Loon China IP networks' -- rules/ChinaIP.list
+          git commit -m 'Refresh both Loon China IP variants' -- rules/ChinaIP.list rules/ChinaIP_Resolve.list
           git push origin HEAD:main
